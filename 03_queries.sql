@@ -107,3 +107,89 @@ SELECT p.first_name, p.last_name
 FROM players p
 LEFT JOIN goals g ON g.player_id = p.id
 WHERE g.id IS NULL;
+
+-- =====================================================================
+-- Etap 5 — Statystyki
+-- =====================================================================
+
+-- Zadanie 17: liczba zawodników w każdym klubie.
+SELECT c.name, COUNT(p.id) AS players_count
+FROM clubs c
+LEFT JOIN players p ON p.club_id = c.id
+GROUP BY c.id, c.name;
+
+-- Zadanie 18: klasyfikacja strzelców.
+SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
+FROM players p
+INNER JOIN goals g ON g.player_id = p.id
+GROUP BY p.id, p.first_name, p.last_name
+ORDER BY goals_count DESC, p.last_name;
+
+-- Zadanie 19: liczba goli w każdym meczu.
+-- Wersja naiwna — grupowanie samej tabeli goals:
+SELECT match_id, COUNT(*) AS goals_count
+FROM goals
+GROUP BY match_id;
+-- Wniosek: mecz 0:0 (id 4) NIE pojawia się w wyniku, bo nie ma dla niego
+-- ani jednego wiersza w goals — nie ma czego grupować.
+-- Naprawa: zacząć od tabeli matches i dołączyć goals przez LEFT JOIN,
+-- a liczyć COUNT(g.id) (nie COUNT(*)), bo COUNT pomija NULL-e:
+SELECT m.id, m.round, m.played_on, COUNT(g.id) AS goals_count
+FROM matches m
+LEFT JOIN goals g ON g.match_id = m.id
+GROUP BY m.id, m.round, m.played_on
+ORDER BY m.id;
+
+-- Zadanie 20: zawodnicy z co najmniej 2 golami.
+SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
+FROM players p
+INNER JOIN goals g ON g.player_id = p.id
+GROUP BY p.id, p.first_name, p.last_name
+HAVING COUNT(g.id) >= 2
+ORDER BY goals_count DESC;
+
+-- Zadanie 21: najwcześniejszy i najpóźniejszy gol w lidze.
+SELECT MIN(minute) AS earliest_goal, MAX(minute) AS latest_goal
+FROM goals;
+
+-- =====================================================================
+-- Etap 6 — Zmiany danych
+-- =====================================================================
+
+-- Zadanie 22: transfer — Adam Lis (id 5) z Orłów do Iskry Dąbrowa (id 4).
+UPDATE players
+SET club_id = 4
+WHERE id = 5;
+-- Sprawdzenie zapytaniem z zadania 12:
+SELECT p.first_name, p.last_name, c.name AS club
+FROM players p
+INNER JOIN clubs c ON c.id = p.club_id
+ORDER BY c.name, p.last_name;
+
+-- Zadanie 23: nowy numer dla Dawida Mazura (id 12), który go nie miał.
+UPDATE players
+SET shirt_number = 14
+WHERE id = 12;
+SELECT first_name, last_name, shirt_number
+FROM players
+WHERE id = 12;
+
+-- Zadanie 24: VAR — anulujemy gol Kurka z 88. minuty (goals.id = 8).
+DELETE FROM goals
+WHERE id = 8;
+-- Klasyfikacja strzelców po zmianie (zapytanie z zadania 18):
+SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
+FROM players p
+INNER JOIN goals g ON g.player_id = p.id
+GROUP BY p.id, p.first_name, p.last_name
+ORDER BY goals_count DESC, p.last_name;
+-- Kurek ma teraz 1 gol zamiast 2 (wypada też z wyniku zadania 20).
+
+-- Zadanie 25: próba usunięcia klubu, który ma zawodników.
+DELETE FROM clubs
+WHERE name = 'Grom Kamionka';
+-- Wynik: błąd „FOREIGN KEY constraint failed” — klub NIE został usunięty.
+-- Wniosek: w players (oraz w matches) są wiersze wskazujące na ten klub.
+-- Usunięcie go zostawiłoby „osierocone” odwołania, więc klucz obcy blokuje
+-- operację. Żeby usunąć klub, trzeba najpierw usunąć lub przenieść
+-- jego zawodników (i usunąć jego mecze wraz z golami).
