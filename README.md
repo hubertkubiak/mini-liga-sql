@@ -13,10 +13,19 @@ Mała liga piłkarska w SQLite do nauki podstaw SQL. Pełna specyfikacja: [spec.
 ## Uruchomienie
 
 ```
-sqlite3 liga.db < 01_schema.sql
-sqlite3 liga.db < 02_seed.sql
-sqlite3 liga.db < 03_queries.sql
+sqlite3 liga.db ".read 01_schema.sql"
+sqlite3 liga.db ".read 02_seed.sql"
+sqlite3 liga.db ".read 03_queries.sql"
 ```
+
+Ta forma działa w PowerShellu, cmd i bashu. Zapis z przekierowaniem
+(`sqlite3 liga.db < 01_schema.sql`) ze specyfikacji działa tylko w cmd i bashu —
+PowerShell zgłasza wtedy błąd „The '<' operator is reserved for future use”.
+Nie zastępuj go w PowerShellu przez `Get-Content plik | sqlite3 ...`:
+Windows PowerShell 5.1 przy przekazywaniu tekstu do programu psuje polskie znaki.
+
+Brak programu `sqlite3`? Instalacja: `winget install SQLite.SQLite`
+(potem otwórz nowe okno terminala).
 
 Albo otwórz `liga.db` w **DB Browser for SQLite** i wykonuj zapytania z `03_queries.sql` po kolei.
 
