@@ -9,6 +9,7 @@ Mała liga piłkarska w SQLite do nauki podstaw SQL. Pełna specyfikacja: [spec.
 | `01_schema.sql`  | `CREATE TABLE` — kluby, zawodnicy, mecze, gole     |
 | `02_seed.sql`    | dane startowe (4 kluby, 18 zawodników, 4 mecze, 11 goli) |
 | `03_queries.sql` | rozwiązania zadań 1–25, każde opisane komentarzem  |
+| `04_bonus.sql`   | zadania dodatkowe 26–28: `BETWEEN`, `DISTINCT`, `COUNT(DISTINCT)` |
 
 ## Uruchomienie
 
