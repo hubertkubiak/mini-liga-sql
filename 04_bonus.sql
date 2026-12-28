@@ -61,3 +61,30 @@ WHERE last_name LIKE '_a%';
 SELECT first_name FROM players WHERE first_name LIKE 'ł%';   -- brak wyników
 SELECT first_name FROM players WHERE first_name LIKE 'Ł%';   -- Łukasz
 -- Natomiast 'k%' i 'K%' dają ten sam wynik (5 nazwisk, jak w zadaniu 8).
+
+-- Zadanie 30 (COUNT(*) a COUNT(kolumna)): ilu zawodników ma każdy klub
+-- i ilu z nich ma numer na koszulce.
+-- COUNT(*) liczy wiersze, COUNT(shirt_number) pomija wartości NULL.
+SELECT c.name,
+       COUNT(*)              AS players_count,
+       COUNT(p.shirt_number) AS with_number
+FROM clubs c
+INNER JOIN players p ON p.club_id = c.id
+GROUP BY c.id, c.name;
+-- Oczekiwany wynik: Orły 5/4, Sokół 4/4, Grom 5/4, Iskra 4/3.
+
+-- Zadanie 31 (SUM, AVG, ROUND): łączny i średni wiek kadry każdego klubu.
+-- Wiek liczymy jako 2026 - birth_year (sezon 2026).
+SELECT c.name,
+       COUNT(p.id)                              AS players_count,
+       SUM(2026 - p.birth_year)                 AS total_age,
+       SUM(2026 - p.birth_year) / COUNT(p.id)   AS avg_age_integer,
+       ROUND(AVG(2026 - p.birth_year), 1)       AS avg_age
+FROM clubs c
+INNER JOIN players p ON p.club_id = c.id
+GROUP BY c.id, c.name
+ORDER BY avg_age;
+-- Wniosek: AVG to SUM / COUNT, ale uwaga na dzielenie liczb całkowitych!
+-- SUM(...) / COUNT(...) dzieli INTEGER przez INTEGER i obcina część
+-- ułamkową (Orły: 129 / 5 = 25, a nie 25.8). AVG zawsze zwraca
+-- liczbę z częścią ułamkową. ROUND(x, 1) zaokrągla do 1 miejsca po przecinku.
