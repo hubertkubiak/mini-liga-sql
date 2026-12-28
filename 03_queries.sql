@@ -1,195 +1,195 @@
--- Mini Liga — zadania (03_queries.sql)
--- Uruchamiaj na bazie zbudowanej z 01_schema.sql i 02_seed.sql.
--- Uwaga: zadania 22–24 zmieniają dane — żeby wrócić do stanu startowego,
--- usuń liga.db i odbuduj bazę z plików 01 i 02.
+-- Mini League — tasks (03_queries.sql)
+-- Run on a database built from 01_schema.sql and 02_seed.sql.
+-- Note: tasks 22–24 modify data — to get back to the initial state,
+-- delete liga.db and rebuild the database from files 01 and 02.
 
 PRAGMA foreign_keys = ON;
 
 -- =====================================================================
--- Etap 1 — Struktura
+-- Stage 1 — Structure
 -- =====================================================================
 
--- Zadanie 1: tabele z kluczami głównymi i obcymi — patrz 01_schema.sql.
+-- Task 1: tables with primary and foreign keys — see 01_schema.sql.
 
--- Zadanie 2: zawodnik z nieistniejącym club_id (klubu 99 nie ma w bazie).
+-- Task 2: a player with a club_id that does not exist (there is no club 99).
 INSERT INTO players (first_name, last_name, position, birth_year, shirt_number, club_id)
 VALUES ('Jan', 'Testowy', 'POM', 2000, 99, 99);
--- Wynik: błąd „FOREIGN KEY constraint failed” — wiersz NIE został dodany.
--- Wniosek: klucz obcy pilnuje, żeby zawodnik należał do istniejącego klubu.
--- Działa to tylko po PRAGMA foreign_keys = ON; bez tego SQLite
--- przyjąłby taki wiersz bez słowa.
+-- Result: error "FOREIGN KEY constraint failed" — the row was NOT inserted.
+-- Takeaway: the foreign key makes sure every player belongs to an existing
+-- club. This only works after PRAGMA foreign_keys = ON; without it SQLite
+-- would silently accept such a row.
 
 -- =====================================================================
--- Etap 2 — Wstawianie danych
+-- Stage 2 — Inserting data
 -- =====================================================================
 
--- Zadanie 3: dane startowe — patrz 02_seed.sql.
+-- Task 3: seed data — see 02_seed.sql.
 
--- Zadanie 4: cała zawartość każdej tabeli.
+-- Task 4: the full contents of every table.
 SELECT * FROM clubs;
 SELECT * FROM players;
 SELECT * FROM matches;
 SELECT * FROM goals;
 
 -- =====================================================================
--- Etap 3 — Proste zapytania (jedna tabela)
+-- Stage 3 — Simple queries (one table)
 -- =====================================================================
 
--- Zadanie 5: wszyscy zawodnicy alfabetycznie po nazwisku.
+-- Task 5: all players sorted alphabetically by last name.
 SELECT last_name, first_name, position
 FROM players
 ORDER BY last_name, first_name;
 
--- Zadanie 6: tylko napastnicy.
+-- Task 6: forwards only (NAP).
 SELECT first_name, last_name
 FROM players
 WHERE position = 'NAP';
 
--- Zadanie 7: urodzeni po 2000 roku, od najmłodszego.
+-- Task 7: players born after 2000, youngest first.
 SELECT first_name, last_name, birth_year
 FROM players
 WHERE birth_year > 2000
 ORDER BY birth_year DESC;
 
--- Zadanie 8: nazwisko zaczyna się na „K”.
+-- Task 8: last name starts with "K".
 SELECT first_name, last_name
 FROM players
 WHERE last_name LIKE 'K%';
 
--- Zadanie 9: zawodnicy bez numeru na koszulce.
+-- Task 9: players without a shirt number.
 SELECT first_name, last_name
 FROM players
 WHERE shirt_number IS NULL;
 
--- Zadanie 10: trzej najstarsi zawodnicy.
+-- Task 10: the three oldest players.
 SELECT first_name, last_name, birth_year
 FROM players
 ORDER BY birth_year
 LIMIT 3;
 
--- Zadanie 11: wszystkie mecze 1. kolejki.
+-- Task 11: all matches of matchday 1.
 SELECT *
 FROM matches
 WHERE round = 1;
 
--- Zadania 11a–11e (uzupełnienie zakresu ze spec: AND, OR, IN, IS NOT NULL,
--- NOT LIKE).
+-- Tasks 11a–11e (filling the gaps in the spec's scope: AND, OR, IN,
+-- IS NOT NULL, NOT LIKE).
 
--- Zadanie 11a (AND): napastnicy urodzeni po 2000 roku — oba warunki naraz.
+-- Task 11a (AND): forwards born after 2000 — both conditions at once.
 SELECT first_name, last_name, birth_year
 FROM players
 WHERE position = 'NAP' AND birth_year > 2000;
--- Oczekiwany wynik: Kaczmarek, Dudek, Sobczak, Kurek (Pawlak jest z 1996).
+-- Expected result: Kaczmarek, Dudek, Sobczak, Kurek (Pawlak was born in 1996).
 
--- Zadanie 11b (OR): bramkarze lub obrońcy — wystarczy jeden z warunków.
+-- Task 11b (OR): goalkeepers or defenders — either condition is enough.
 SELECT first_name, last_name, position
 FROM players
 WHERE position = 'BR' OR position = 'OBR';
--- Oczekiwany wynik: 8 zawodników (4 bramkarzy i 4 obrońców).
+-- Expected result: 8 players (4 goalkeepers and 4 defenders).
 
--- Zadanie 11c (AND i OR razem): obrońcy lub pomocnicy urodzeni przed 2000.
+-- Task 11c (AND and OR together): defenders or midfielders born before 2000.
 SELECT first_name, last_name, position, birth_year
 FROM players
 WHERE (position = 'OBR' OR position = 'POM') AND birth_year < 2000;
--- Oczekiwany wynik: Nowicki, Malinowski, Kozłowski, Baran.
--- Bez nawiasów wynik jest INNY, bo AND wiąże mocniej niż OR:
+-- Expected result: Nowicki, Malinowski, Kozłowski, Baran.
+-- Without parentheses the result is DIFFERENT, because AND binds tighter than OR:
 SELECT first_name, last_name, position, birth_year
 FROM players
 WHERE position = 'OBR' OR position = 'POM' AND birth_year < 2000;
--- To znaczy: position = 'OBR' OR (position = 'POM' AND birth_year < 2000),
--- więc dochodzi Górski (OBR, 2001). Wniosek: łącząc AND z OR, zawsze
--- stawiaj nawiasy.
+-- This means: position = 'OBR' OR (position = 'POM' AND birth_year < 2000),
+-- so Górski (OBR, 2001) sneaks in. Takeaway: when mixing AND with OR,
+-- always use parentheses.
 
--- Zadanie 11d (IN / NOT IN): to samo co 11b, krócej — lista wartości.
+-- Task 11d (IN / NOT IN): the same as 11b, shorter — a list of values.
 SELECT first_name, last_name, position
 FROM players
 WHERE position IN ('BR', 'OBR');
--- I odwrotnie: wszyscy oprócz bramkarzy i obrońców (10 zawodników).
+-- And the other way round: everyone except goalkeepers and defenders (10 players).
 SELECT first_name, last_name, position
 FROM players
 WHERE position NOT IN ('BR', 'OBR');
 
--- Zadanie 11e (IS NOT NULL, NOT LIKE):
--- zawodnicy, którzy MAJĄ numer (15 zawodników; odwrotność zadania 9).
--- Uwaga: „shirt_number <> NULL” nie działa — z NULL porównuje się
--- tylko przez IS / IS NOT.
+-- Task 11e (IS NOT NULL, NOT LIKE):
+-- players who DO have a number (15 players; the opposite of task 9).
+-- Note: "shirt_number <> NULL" does not work — NULL can only be
+-- compared with IS / IS NOT.
 SELECT first_name, last_name, shirt_number
 FROM players
 WHERE shirt_number IS NOT NULL;
--- nazwiska NIE zaczynające się na „K” (13 zawodników; odwrotność zadania 8).
+-- last names NOT starting with "K" (13 players; the opposite of task 8).
 SELECT first_name, last_name
 FROM players
 WHERE last_name NOT LIKE 'K%';
 
 -- =====================================================================
--- Etap 4 — Łączenie tabel
+-- Stage 4 — Joining tables
 -- =====================================================================
 
--- Zadanie 12: zawodnicy z nazwą klubu.
+-- Task 12: players with the name of their club.
 SELECT p.first_name, p.last_name, c.name AS club
 FROM players p
 INNER JOIN clubs c ON c.id = p.club_id
 ORDER BY c.name, p.last_name;
 
--- Zadanie 13: zawodnicy wybranego klubu, filtrując po nazwie klubu.
+-- Task 13: players of one chosen club, filtering by the club's name.
 SELECT p.first_name, p.last_name, p.position
 FROM players p
 INNER JOIN clubs c ON c.id = p.club_id
 WHERE c.name = 'Grom Kamionka';
 
--- Zadanie 14: lista goli — minuta, strzelec, jego klub.
+-- Task 14: list of goals — minute, scorer, scorer's club.
 SELECT g.minute, p.last_name AS scorer, c.name AS club
 FROM goals g
 INNER JOIN players p ON p.id = g.player_id
 INNER JOIN clubs c   ON c.id = p.club_id
 ORDER BY g.match_id, g.minute;
 
--- Zadanie 15: mecze z nazwami obu drużyn (clubs dołączona dwa razy).
+-- Task 15: matches with the names of both teams (clubs joined twice).
 SELECT m.round, m.played_on, home.name AS home_club, away.name AS away_club
 FROM matches m
 INNER JOIN clubs home ON home.id = m.home_club_id
 INNER JOIN clubs away ON away.id = m.away_club_id
 ORDER BY m.round, m.played_on;
 
--- Zadanie 16: zawodnicy bez żadnego gola.
+-- Task 16: players who have not scored a single goal.
 SELECT p.first_name, p.last_name
 FROM players p
 LEFT JOIN goals g ON g.player_id = p.id
 WHERE g.id IS NULL;
 
 -- =====================================================================
--- Etap 5 — Statystyki
+-- Stage 5 — Statistics
 -- =====================================================================
 
--- Zadanie 17: liczba zawodników w każdym klubie.
+-- Task 17: number of players in each club.
 SELECT c.name, COUNT(p.id) AS players_count
 FROM clubs c
 LEFT JOIN players p ON p.club_id = c.id
 GROUP BY c.id, c.name;
 
--- Zadanie 18: klasyfikacja strzelców.
+-- Task 18: top scorers.
 SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
 FROM players p
 INNER JOIN goals g ON g.player_id = p.id
 GROUP BY p.id, p.first_name, p.last_name
 ORDER BY goals_count DESC, p.last_name;
 
--- Zadanie 19: liczba goli w każdym meczu.
--- Wersja naiwna — grupowanie samej tabeli goals:
+-- Task 19: number of goals in each match.
+-- Naive version — grouping the goals table alone:
 SELECT match_id, COUNT(*) AS goals_count
 FROM goals
 GROUP BY match_id;
--- Wniosek: mecz 0:0 (id 4) NIE pojawia się w wyniku, bo nie ma dla niego
--- ani jednego wiersza w goals — nie ma czego grupować.
--- Naprawa: zacząć od tabeli matches i dołączyć goals przez LEFT JOIN,
--- a liczyć COUNT(g.id) (nie COUNT(*)), bo COUNT pomija NULL-e:
+-- Takeaway: the 0:0 match (id 4) does NOT appear in the result, because
+-- it has no rows in goals at all — there is nothing to group.
+-- Fix: start from the matches table and join goals with LEFT JOIN,
+-- counting COUNT(g.id) (not COUNT(*)), because COUNT skips NULLs:
 SELECT m.id, m.round, m.played_on, COUNT(g.id) AS goals_count
 FROM matches m
 LEFT JOIN goals g ON g.match_id = m.id
 GROUP BY m.id, m.round, m.played_on
 ORDER BY m.id;
 
--- Zadanie 20: zawodnicy z co najmniej 2 golami.
+-- Task 20: players with at least 2 goals.
 SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
 FROM players p
 INNER JOIN goals g ON g.player_id = p.id
@@ -197,25 +197,25 @@ GROUP BY p.id, p.first_name, p.last_name
 HAVING COUNT(g.id) >= 2
 ORDER BY goals_count DESC;
 
--- Zadanie 21: najwcześniejszy i najpóźniejszy gol w lidze.
+-- Task 21: the earliest and the latest goal in the league.
 SELECT MIN(minute) AS earliest_goal, MAX(minute) AS latest_goal
 FROM goals;
 
 -- =====================================================================
--- Etap 6 — Zmiany danych
+-- Stage 6 — Changing data
 -- =====================================================================
 
--- Zadanie 22: transfer — Adam Lis (id 5) z Orłów do Iskry Dąbrowa (id 4).
+-- Task 22: transfer — Adam Lis (id 5) moves from Orły to Iskra Dąbrowa (id 4).
 UPDATE players
 SET club_id = 4
 WHERE id = 5;
--- Sprawdzenie zapytaniem z zadania 12:
+-- Check with the query from task 12:
 SELECT p.first_name, p.last_name, c.name AS club
 FROM players p
 INNER JOIN clubs c ON c.id = p.club_id
 ORDER BY c.name, p.last_name;
 
--- Zadanie 23: nowy numer dla Dawida Mazura (id 12), który go nie miał.
+-- Task 23: a new number for Dawid Mazur (id 12), who did not have one.
 UPDATE players
 SET shirt_number = 14
 WHERE id = 12;
@@ -223,22 +223,22 @@ SELECT first_name, last_name, shirt_number
 FROM players
 WHERE id = 12;
 
--- Zadanie 24: VAR — anulujemy gol Kurka z 88. minuty (goals.id = 8).
+-- Task 24: VAR — Kurek's goal from the 88th minute is disallowed (goals.id = 8).
 DELETE FROM goals
 WHERE id = 8;
--- Klasyfikacja strzelców po zmianie (zapytanie z zadania 18):
+-- Top scorers after the change (query from task 18):
 SELECT p.first_name, p.last_name, COUNT(g.id) AS goals_count
 FROM players p
 INNER JOIN goals g ON g.player_id = p.id
 GROUP BY p.id, p.first_name, p.last_name
 ORDER BY goals_count DESC, p.last_name;
--- Kurek ma teraz 1 gol zamiast 2 (wypada też z wyniku zadania 20).
+-- Kurek now has 1 goal instead of 2 (and drops out of task 20's result).
 
--- Zadanie 25: próba usunięcia klubu, który ma zawodników.
+-- Task 25: trying to delete a club that still has players.
 DELETE FROM clubs
 WHERE name = 'Grom Kamionka';
--- Wynik: błąd „FOREIGN KEY constraint failed” — klub NIE został usunięty.
--- Wniosek: w players (oraz w matches) są wiersze wskazujące na ten klub.
--- Usunięcie go zostawiłoby „osierocone” odwołania, więc klucz obcy blokuje
--- operację. Żeby usunąć klub, trzeba najpierw usunąć lub przenieść
--- jego zawodników (i usunąć jego mecze wraz z golami).
+-- Result: error "FOREIGN KEY constraint failed" — the club was NOT deleted.
+-- Takeaway: rows in players (and in matches) point to this club.
+-- Deleting it would leave "orphaned" references, so the foreign key blocks
+-- the operation. To delete the club, first delete or move its players
+-- (and delete its matches together with their goals).
