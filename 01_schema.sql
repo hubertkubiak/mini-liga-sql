@@ -1,11 +1,11 @@
--- Mini Liga — schemat bazy (Etap 1, zadanie 1)
--- Uruchomienie: sqlite3 liga.db ".read 01_schema.sql"
+-- Mini League — database schema (Stage 1, task 1)
+-- Run: sqlite3 liga.db ".read 01_schema.sql"
 --
--- Ograniczenia są zapisane na końcu każdej tabeli jako nazwane
--- CONSTRAINT nazwa ... — dzięki temu komunikat błędu CHECK podaje nazwę
--- reguły, która zawiodła. Konwencja nazw: pk_ (klucz główny),
--- fk_ (klucz obcy), chk_ (warunek CHECK), potem tabela i kolumna.
--- NOT NULL zostaje przy kolumnach — tak jest najczytelniej.
+-- Constraints are declared at the end of each table as named
+-- CONSTRAINT name ... — this way a CHECK error message tells you which
+-- rule failed. Naming convention: pk_ (primary key), fk_ (foreign key),
+-- chk_ (CHECK condition), followed by the table and column.
+-- NOT NULL stays next to the columns — that is the most readable.
 
 PRAGMA foreign_keys = ON;
 
@@ -22,17 +22,19 @@ CREATE TABLE players (
     last_name    TEXT    NOT NULL,
     position     TEXT    NOT NULL,      -- BR, OBR, POM, NAP
     birth_year   INTEGER NOT NULL,
-    shirt_number INTEGER,               -- opcjonalne, może być NULL
+    shirt_number INTEGER,               -- optional, may be NULL
     club_id      INTEGER NOT NULL,
     CONSTRAINT pk_players          PRIMARY KEY (id),
+    -- BR = goalkeeper, OBR = defender, POM = midfielder, NAP = forward
+    -- (Polish abbreviations, kept as data)
     CONSTRAINT chk_players_position CHECK (position IN ('BR', 'OBR', 'POM', 'NAP')),
     CONSTRAINT fk_players_club     FOREIGN KEY (club_id) REFERENCES clubs (id)
 );
 
 CREATE TABLE matches (
     id           INTEGER NOT NULL,
-    round        INTEGER NOT NULL,      -- numer kolejki
-    played_on    TEXT    NOT NULL,      -- format RRRR-MM-DD
+    round        INTEGER NOT NULL,      -- matchday number
+    played_on    TEXT    NOT NULL,      -- format YYYY-MM-DD
     home_club_id INTEGER NOT NULL,
     away_club_id INTEGER NOT NULL,
     CONSTRAINT pk_matches       PRIMARY KEY (id),
