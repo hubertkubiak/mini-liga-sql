@@ -1,5 +1,6 @@
 -- Mini Liga — zadania dodatkowe (poza zakresem specyfikacji)
--- Nowe elementy: BETWEEN, DISTINCT, COUNT(DISTINCT ...).
+-- Nowe elementy: BETWEEN, DISTINCT, COUNT(DISTINCT ...), SUM, AVG, ROUND,
+-- więcej wzorców LIKE oraz HAVING razem z WHERE.
 -- Uruchamiaj na świeżej bazie z 01_schema.sql i 02_seed.sql
 -- (zadania 22–24 z 03_queries.sql zmieniają dane, więc wyniki by się różniły).
 
@@ -40,3 +41,23 @@ GROUP BY p.id, p.last_name
 ORDER BY goals_count DESC, p.last_name;
 -- Wniosek: Kaczmarek ma 3 gole w 2 meczach, Kurek 2 gole w 1 meczu
 -- (dublet z Gromem), a Pawlak 2 gole w 2 meczach.
+
+-- Zadanie 29 (LIKE — więcej wzorców):
+-- % oznacza dowolny ciąg znaków (także pusty), _ dokładnie jeden znak.
+-- a) nazwiska kończące się na „ski”:
+SELECT last_name
+FROM players
+WHERE last_name LIKE '%ski';
+-- Oczekiwany wynik: Zieliński, Malinowski, Kozłowski, Jankowski, Górski.
+
+-- b) nazwiska, w których druga litera to „a”:
+SELECT last_name
+FROM players
+WHERE last_name LIKE '_a%';
+-- Oczekiwany wynik: Kaczmarek, Malinowski, Mazur, Pawlak, Jankowski, Baran.
+
+-- c) wielkość liter: LIKE w SQLite nie rozróżnia wielkich i małych liter,
+-- ale TYLKO dla liter ASCII (a–z). Polskie litery są rozróżniane:
+SELECT first_name FROM players WHERE first_name LIKE 'ł%';   -- brak wyników
+SELECT first_name FROM players WHERE first_name LIKE 'Ł%';   -- Łukasz
+-- Natomiast 'k%' i 'K%' dają ten sam wynik (5 nazwisk, jak w zadaniu 8).
