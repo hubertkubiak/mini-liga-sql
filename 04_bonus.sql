@@ -88,3 +88,29 @@ ORDER BY avg_age;
 -- SUM(...) / COUNT(...) dzieli INTEGER przez INTEGER i obcina część
 -- ułamkową (Orły: 129 / 5 = 25, a nie 25.8). AVG zawsze zwraca
 -- liczbę z częścią ułamkową. ROUND(x, 1) zaokrągla do 1 miejsca po przecinku.
+
+-- Zadanie 32 (HAVING): kluby, których zawodnicy strzelili co najmniej 3 gole.
+SELECT c.name, COUNT(g.id) AS goals_count
+FROM clubs c
+INNER JOIN players p ON p.club_id = c.id
+INNER JOIN goals g   ON g.player_id = p.id
+GROUP BY c.id, c.name
+HAVING COUNT(g.id) >= 3
+ORDER BY goals_count DESC;
+-- Oczekiwany wynik: Orły Zalesie 4, Grom Kamionka 4
+-- (Iskra ma 2 gole, Sokół 1 — odpadają w HAVING).
+
+-- Zadanie 33 (WHERE i HAVING razem): kluby, w których średni wiek
+-- zawodników z pola (bez bramkarzy) jest niższy niż 26 lat.
+SELECT c.name, ROUND(AVG(2026 - p.birth_year), 1) AS avg_age
+FROM clubs c
+INNER JOIN players p ON p.club_id = c.id
+WHERE p.position <> 'BR'
+GROUP BY c.id, c.name
+HAVING AVG(2026 - p.birth_year) < 26
+ORDER BY avg_age;
+-- Oczekiwany wynik: Orły Zalesie 24.5, Sokół Brzozów 25.7.
+-- Wniosek: kolejność działania to WHERE → GROUP BY → HAVING.
+-- WHERE odrzuca pojedyncze WIERSZE (tu: bramkarzy) przed grupowaniem,
+-- HAVING odrzuca całe GRUPY (tu: kluby) po policzeniu agregatów.
+-- Warunku z AVG nie da się wpisać do WHERE — agregaty istnieją dopiero po GROUP BY.
