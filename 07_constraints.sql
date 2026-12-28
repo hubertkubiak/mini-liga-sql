@@ -1,71 +1,71 @@
--- Mini Liga — ograniczenia w praktyce (zadania 47–53, poza zakresem spec)
--- Nowe elementy: nazwane CONSTRAINT-y (patrz 01_schema.sql), CHECK,
--- błędy UNIQUE / NOT NULL / FOREIGN KEY, podgląd schematu.
--- Uruchamiaj na świeżej bazie z 01_schema.sql i 02_seed.sql.
+-- Mini League — constraints in practice (tasks 47–53, beyond the spec's scope)
+-- New elements: named CONSTRAINTs (see 01_schema.sql), CHECK,
+-- UNIQUE / NOT NULL / FOREIGN KEY errors, inspecting the schema.
+-- Run on a fresh database built from 01_schema.sql and 02_seed.sql.
 --
--- Każde INSERT/UPDATE poniżej jest CELOWO błędne i ma zostać odrzucone.
--- sqlite3 wypisze błąd i przejdzie do następnego polecenia.
+-- Every INSERT/UPDATE below is INTENTIONALLY invalid and must be rejected.
+-- sqlite3 prints the error and moves on to the next statement.
 
 PRAGMA foreign_keys = ON;
 
--- Zadanie 47 (CHECK z nazwą): zawodnik z pozycją spoza listy.
+-- Task 47 (named CHECK): a player with a position outside the list.
 INSERT INTO players (first_name, last_name, position, birth_year, club_id)
 VALUES ('Jan', 'Testowy', 'SKRZ', 2000, 1);
--- Wynik: „CHECK constraint failed: chk_players_position”.
--- Wniosek: dzięki nazwie od razu wiadomo, która reguła zawiodła.
--- Bez CONSTRAINT nazwa SQLite pokazałby treść warunku:
--- „CHECK constraint failed: position IN ('BR', 'OBR', 'POM', 'NAP')”.
+-- Result: "CHECK constraint failed: chk_players_position".
+-- Takeaway: thanks to the name you immediately know which rule failed.
+-- Without CONSTRAINT name SQLite would show the condition itself:
+-- "CHECK constraint failed: position IN ('BR', 'OBR', 'POM', 'NAP')".
 
--- Zadanie 48 (CHECK między kolumnami): klub grający sam ze sobą.
+-- Task 48 (CHECK across columns): a club playing against itself.
 INSERT INTO matches (round, played_on, home_club_id, away_club_id)
 VALUES (3, '2026-03-21', 2, 2);
--- Wynik: „CHECK constraint failed: chk_matches_teams”.
--- CHECK pilnuje też UPDATE, nie tylko INSERT:
+-- Result: "CHECK constraint failed: chk_matches_teams".
+-- CHECK also guards UPDATE, not just INSERT:
 UPDATE matches
 SET away_club_id = home_club_id
 WHERE id = 1;
--- Wynik: ten sam błąd — mecz 1 dalej jest meczem Orły – Sokół.
+-- Result: the same error — match 1 is still Orły vs Sokół.
 
--- Zadanie 49 (CHECK z BETWEEN): gol w nieistniejącej minucie.
+-- Task 49 (CHECK with BETWEEN): a goal in a minute that does not exist.
 INSERT INTO goals (match_id, player_id, minute) VALUES (1, 4, 130);
 INSERT INTO goals (match_id, player_id, minute) VALUES (1, 4, 0);
--- Wynik: dwa razy „CHECK constraint failed: chk_goals_minute”.
--- Dopuszczamy minuty 1–120, bo mecz może mieć dogrywkę.
+-- Result: "CHECK constraint failed: chk_goals_minute" twice.
+-- We allow minutes 1–120, because a match can go to extra time.
 
--- Zadanie 50 (UNIQUE / PRIMARY KEY): drugi klub z tym samym id.
-INSERT INTO clubs (id, name, city) VALUES (1, 'Duplikat', 'Nigdzie');
--- Wynik: „UNIQUE constraint failed: clubs.id”.
--- Klucz główny musi być unikalny — SQLite zgłasza to jako błąd UNIQUE
--- i podaje kolumnę, a nie nazwę pk_clubs.
+-- Task 50 (UNIQUE / PRIMARY KEY): a second club with the same id.
+INSERT INTO clubs (id, name, city) VALUES (1, 'Duplicate', 'Nowhere');
+-- Result: "UNIQUE constraint failed: clubs.id".
+-- A primary key must be unique — SQLite reports it as a UNIQUE error
+-- and names the column, not pk_clubs.
 
--- Zadanie 51 (NOT NULL): zawodnik bez nazwiska.
+-- Task 51 (NOT NULL): a player without a last name.
 INSERT INTO players (first_name, last_name, position, birth_year, club_id)
 VALUES ('Jan', NULL, 'POM', 2000, 1);
--- Wynik: „NOT NULL constraint failed: players.last_name”.
+-- Result: "NOT NULL constraint failed: players.last_name".
 
--- Zadanie 52 (FOREIGN KEY z nazwą): gol zawodnika, którego nie ma.
+-- Task 52 (named FOREIGN KEY): a goal by a player who does not exist.
 INSERT INTO goals (match_id, player_id, minute) VALUES (1, 999, 10);
--- Wynik: „FOREIGN KEY constraint failed” — BEZ nazwy fk_goals_player.
--- Wniosek: SQLite nie podaje nazwy klucza obcego w błędzie (PostgreSQL
--- podaje). Nazwa i tak się przydaje: w innych bazach
--- ALTER TABLE ... DROP CONSTRAINT fk_goals_player usuwa ją po nazwie.
--- SQLite tego nie obsługuje — tam trzeba odtworzyć tabelę.
+-- Result: "FOREIGN KEY constraint failed" — WITHOUT the name fk_goals_player.
+-- Takeaway: SQLite does not include the foreign key's name in the error
+-- (PostgreSQL does). The name is still useful: in other databases
+-- ALTER TABLE ... DROP CONSTRAINT fk_goals_player removes it by name.
+-- SQLite does not support that — there you have to rebuild the table.
 
--- Sprawdzenie: żaden z błędnych wierszy nie trafił do bazy.
+-- Check: none of the invalid rows made it into the database.
 SELECT
     (SELECT COUNT(*) FROM players) AS players_count,   -- 18
     (SELECT COUNT(*) FROM matches) AS matches_count,   -- 4
     (SELECT COUNT(*) FROM goals)   AS goals_count,     -- 11
     (SELECT COUNT(*) FROM clubs)   AS clubs_count;     -- 4
 
--- Zadanie 53 (podgląd ograniczeń): gdzie baza trzyma definicje tabel.
--- sqlite_master to wbudowana tabela z pełnym CREATE TABLE każdej tabeli,
--- razem z nazwami CONSTRAINT-ów:
+-- Task 53 (inspecting constraints): where the database keeps table definitions.
+-- sqlite_master is a built-in table holding the full CREATE TABLE of every
+-- table, including the CONSTRAINT names:
 SELECT sql
 FROM sqlite_master
 WHERE type = 'table' AND name = 'matches';
--- PRAGMA foreign_key_list pokazuje klucze obce tabeli w postaci tabelki
--- (kolumna, tabela docelowa, akcje ON UPDATE / ON DELETE):
+-- PRAGMA foreign_key_list shows a table's foreign keys as a small table
+-- (column, target table, ON UPDATE / ON DELETE actions):
 PRAGMA foreign_key_list(matches);
--- Oczekiwany wynik: 2 klucze obce, home_club_id i away_club_id → clubs.id,
--- oba z akcją NO ACTION (dlatego w zadaniu 25 nie da się usunąć klubu).
+-- Expected result: 2 foreign keys, home_club_id and away_club_id → clubs.id,
+-- both with the NO ACTION action (which is why task 25 cannot delete a club).

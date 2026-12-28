@@ -1,37 +1,37 @@
--- Mini Liga — zadania dodatkowe (poza zakresem specyfikacji)
--- Nowe elementy: BETWEEN, DISTINCT, COUNT(DISTINCT ...), SUM, AVG, ROUND,
--- więcej wzorców LIKE oraz HAVING razem z WHERE.
--- Uruchamiaj na świeżej bazie z 01_schema.sql i 02_seed.sql
--- (zadania 22–24 z 03_queries.sql zmieniają dane, więc wyniki by się różniły).
+-- Mini League — bonus tasks (beyond the spec's scope)
+-- New elements: BETWEEN, DISTINCT, COUNT(DISTINCT ...), SUM, AVG, ROUND,
+-- more LIKE patterns and HAVING together with WHERE.
+-- Run on a fresh database built from 01_schema.sql and 02_seed.sql
+-- (tasks 22–24 in 03_queries.sql modify data, so the results would differ).
 
 PRAGMA foreign_keys = ON;
 
--- Zadanie 26 (BETWEEN): gole z pierwszej połowy, czyli z minut 1–45.
--- BETWEEN obejmuje oba końce przedziału — to samo co
+-- Task 26 (BETWEEN): goals scored in the first half, i.e. minutes 1–45.
+-- BETWEEN includes both ends of the range — the same as
 -- minute >= 1 AND minute <= 45.
 SELECT g.minute, p.last_name AS scorer
 FROM goals g
 INNER JOIN players p ON p.id = g.player_id
 WHERE g.minute BETWEEN 1 AND 45
 ORDER BY g.minute;
--- Oczekiwany wynik: 5 goli (minuty 5, 12, 23, 34, 40).
+-- Expected result: 5 goals (minutes 5, 12, 23, 34, 40).
 
--- Zadanie 27 (DISTINCT): kto strzelił choć jednego gola — każdy raz.
--- Najpierw bez DISTINCT: JOIN daje jeden wiersz na gol,
--- więc Kaczmarek pojawia się 3 razy, a Pawlak i Kurek po 2.
+-- Task 27 (DISTINCT): who has scored at least one goal — each player once.
+-- First without DISTINCT: the JOIN returns one row per goal,
+-- so Kaczmarek appears 3 times, and Pawlak and Kurek twice each.
 SELECT p.first_name, p.last_name
 FROM players p
 INNER JOIN goals g ON g.player_id = p.id;
--- DISTINCT usuwa powtarzające się wiersze wyniku:
+-- DISTINCT removes duplicate rows from the result:
 SELECT DISTINCT p.first_name, p.last_name
 FROM players p
 INNER JOIN goals g ON g.player_id = p.id
 ORDER BY p.last_name;
--- Oczekiwany wynik: 7 zawodników.
+-- Expected result: 7 players.
 
--- Zadanie 28 (COUNT(DISTINCT ...)): ile goli i w ilu różnych meczach
--- strzelał każdy zawodnik. COUNT(g.id) liczy gole,
--- COUNT(DISTINCT g.match_id) liczy różne mecze.
+-- Task 28 (COUNT(DISTINCT ...)): how many goals each player scored and in how
+-- many different matches. COUNT(g.id) counts goals,
+-- COUNT(DISTINCT g.match_id) counts different matches.
 SELECT p.last_name,
        COUNT(g.id)                AS goals_count,
        COUNT(DISTINCT g.match_id) AS matches_with_goal
@@ -39,42 +39,42 @@ FROM players p
 INNER JOIN goals g ON g.player_id = p.id
 GROUP BY p.id, p.last_name
 ORDER BY goals_count DESC, p.last_name;
--- Wniosek: Kaczmarek ma 3 gole w 2 meczach, Kurek 2 gole w 1 meczu
--- (dublet z Gromem), a Pawlak 2 gole w 2 meczach.
+-- Takeaway: Kaczmarek has 3 goals in 2 matches, Kurek 2 goals in 1 match
+-- (a brace against Grom), and Pawlak 2 goals in 2 matches.
 
--- Zadanie 29 (LIKE — więcej wzorców):
--- % oznacza dowolny ciąg znaków (także pusty), _ dokładnie jeden znak.
--- a) nazwiska kończące się na „ski”:
+-- Task 29 (LIKE — more patterns):
+-- % means any sequence of characters (including none), _ exactly one character.
+-- a) last names ending with "ski":
 SELECT last_name
 FROM players
 WHERE last_name LIKE '%ski';
--- Oczekiwany wynik: Zieliński, Malinowski, Kozłowski, Jankowski, Górski.
+-- Expected result: Zieliński, Malinowski, Kozłowski, Jankowski, Górski.
 
--- b) nazwiska, w których druga litera to „a”:
+-- b) last names whose second letter is "a":
 SELECT last_name
 FROM players
 WHERE last_name LIKE '_a%';
--- Oczekiwany wynik: Kaczmarek, Malinowski, Mazur, Pawlak, Jankowski, Baran.
+-- Expected result: Kaczmarek, Malinowski, Mazur, Pawlak, Jankowski, Baran.
 
--- c) wielkość liter: LIKE w SQLite nie rozróżnia wielkich i małych liter,
--- ale TYLKO dla liter ASCII (a–z). Polskie litery są rozróżniane:
-SELECT first_name FROM players WHERE first_name LIKE 'ł%';   -- brak wyników
+-- c) letter case: LIKE in SQLite is case-insensitive,
+-- but ONLY for ASCII letters (a–z). Polish letters are case-sensitive:
+SELECT first_name FROM players WHERE first_name LIKE 'ł%';   -- no results
 SELECT first_name FROM players WHERE first_name LIKE 'Ł%';   -- Łukasz
--- Natomiast 'k%' i 'K%' dają ten sam wynik (5 nazwisk, jak w zadaniu 8).
+-- Whereas 'k%' and 'K%' give the same result (5 last names, as in task 8).
 
--- Zadanie 30 (COUNT(*) a COUNT(kolumna)): ilu zawodników ma każdy klub
--- i ilu z nich ma numer na koszulce.
--- COUNT(*) liczy wiersze, COUNT(shirt_number) pomija wartości NULL.
+-- Task 30 (COUNT(*) vs COUNT(column)): how many players each club has
+-- and how many of them have a shirt number.
+-- COUNT(*) counts rows, COUNT(shirt_number) skips NULL values.
 SELECT c.name,
        COUNT(*)              AS players_count,
        COUNT(p.shirt_number) AS with_number
 FROM clubs c
 INNER JOIN players p ON p.club_id = c.id
 GROUP BY c.id, c.name;
--- Oczekiwany wynik: Orły 5/4, Sokół 4/4, Grom 5/4, Iskra 4/3.
+-- Expected result: Orły 5/4, Sokół 4/4, Grom 5/4, Iskra 4/3.
 
--- Zadanie 31 (SUM, AVG, ROUND): łączny i średni wiek kadry każdego klubu.
--- Wiek liczymy jako 2026 - birth_year (sezon 2026).
+-- Task 31 (SUM, AVG, ROUND): total and average age of each club's squad.
+-- Age is calculated as 2026 - birth_year (the 2026 season).
 SELECT c.name,
        COUNT(p.id)                              AS players_count,
        SUM(2026 - p.birth_year)                 AS total_age,
@@ -84,12 +84,12 @@ FROM clubs c
 INNER JOIN players p ON p.club_id = c.id
 GROUP BY c.id, c.name
 ORDER BY avg_age;
--- Wniosek: AVG to SUM / COUNT, ale uwaga na dzielenie liczb całkowitych!
--- SUM(...) / COUNT(...) dzieli INTEGER przez INTEGER i obcina część
--- ułamkową (Orły: 129 / 5 = 25, a nie 25.8). AVG zawsze zwraca
--- liczbę z częścią ułamkową. ROUND(x, 1) zaokrągla do 1 miejsca po przecinku.
+-- Takeaway: AVG is SUM / COUNT, but watch out for integer division!
+-- SUM(...) / COUNT(...) divides an INTEGER by an INTEGER and drops the
+-- fractional part (Orły: 129 / 5 = 25, not 25.8). AVG always returns
+-- a number with a fractional part. ROUND(x, 1) rounds to 1 decimal place.
 
--- Zadanie 32 (HAVING): kluby, których zawodnicy strzelili co najmniej 3 gole.
+-- Task 32 (HAVING): clubs whose players scored at least 3 goals.
 SELECT c.name, COUNT(g.id) AS goals_count
 FROM clubs c
 INNER JOIN players p ON p.club_id = c.id
@@ -97,11 +97,11 @@ INNER JOIN goals g   ON g.player_id = p.id
 GROUP BY c.id, c.name
 HAVING COUNT(g.id) >= 3
 ORDER BY goals_count DESC;
--- Oczekiwany wynik: Orły Zalesie 4, Grom Kamionka 4
--- (Iskra ma 2 gole, Sokół 1 — odpadają w HAVING).
+-- Expected result: Orły Zalesie 4, Grom Kamionka 4
+-- (Iskra has 2 goals, Sokół 1 — they are filtered out by HAVING).
 
--- Zadanie 33 (WHERE i HAVING razem): kluby, w których średni wiek
--- zawodników z pola (bez bramkarzy) jest niższy niż 26 lat.
+-- Task 33 (WHERE and HAVING together): clubs where the average age
+-- of outfield players (excluding goalkeepers) is below 26.
 SELECT c.name, ROUND(AVG(2026 - p.birth_year), 1) AS avg_age
 FROM clubs c
 INNER JOIN players p ON p.club_id = c.id
@@ -109,8 +109,8 @@ WHERE p.position <> 'BR'
 GROUP BY c.id, c.name
 HAVING AVG(2026 - p.birth_year) < 26
 ORDER BY avg_age;
--- Oczekiwany wynik: Orły Zalesie 24.5, Sokół Brzozów 25.7.
--- Wniosek: kolejność działania to WHERE → GROUP BY → HAVING.
--- WHERE odrzuca pojedyncze WIERSZE (tu: bramkarzy) przed grupowaniem,
--- HAVING odrzuca całe GRUPY (tu: kluby) po policzeniu agregatów.
--- Warunku z AVG nie da się wpisać do WHERE — agregaty istnieją dopiero po GROUP BY.
+-- Expected result: Orły Zalesie 24.5, Sokół Brzozów 25.7.
+-- Takeaway: the order of evaluation is WHERE → GROUP BY → HAVING.
+-- WHERE discards individual ROWS (here: goalkeepers) before grouping,
+-- HAVING discards whole GROUPS (here: clubs) after aggregates are computed.
+-- A condition with AVG cannot go into WHERE — aggregates only exist after GROUP BY.
