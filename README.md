@@ -8,8 +8,8 @@ A hands-on SQL training project: **4 clubs, 18 players, 4 matches, 11 goals**, a
 53 tasks that go from your first `SELECT` all the way to a full **league table**.
 Every task comes with an explanation and the expected result written right in the comments.
 
-> 📄 The original project brief is in [spec.md](spec.md) (in Polish). The club and player
-> names are Polish on purpose, which also makes for a few instructive Unicode gotchas.
+> 🇵🇱 The club and player names are Polish on purpose, which also makes for a few
+> instructive Unicode gotchas.
 
 ---
 

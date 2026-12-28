@@ -1,3 +1,6 @@
 # Plik bazy odtwarzany z 01_schema.sql i 02_seed.sql
 liga.db
 *.db-journal
+
+# Local project brief, not published
+spec.md
