@@ -72,6 +72,55 @@ SELECT *
 FROM matches
 WHERE round = 1;
 
+-- Zadania 11a–11e (uzupełnienie zakresu ze spec: AND, OR, IN, IS NOT NULL,
+-- NOT LIKE).
+
+-- Zadanie 11a (AND): napastnicy urodzeni po 2000 roku — oba warunki naraz.
+SELECT first_name, last_name, birth_year
+FROM players
+WHERE position = 'NAP' AND birth_year > 2000;
+-- Oczekiwany wynik: Kaczmarek, Dudek, Sobczak, Kurek (Pawlak jest z 1996).
+
+-- Zadanie 11b (OR): bramkarze lub obrońcy — wystarczy jeden z warunków.
+SELECT first_name, last_name, position
+FROM players
+WHERE position = 'BR' OR position = 'OBR';
+-- Oczekiwany wynik: 8 zawodników (4 bramkarzy i 4 obrońców).
+
+-- Zadanie 11c (AND i OR razem): obrońcy lub pomocnicy urodzeni przed 2000.
+SELECT first_name, last_name, position, birth_year
+FROM players
+WHERE (position = 'OBR' OR position = 'POM') AND birth_year < 2000;
+-- Oczekiwany wynik: Nowicki, Malinowski, Kozłowski, Baran.
+-- Bez nawiasów wynik jest INNY, bo AND wiąże mocniej niż OR:
+SELECT first_name, last_name, position, birth_year
+FROM players
+WHERE position = 'OBR' OR position = 'POM' AND birth_year < 2000;
+-- To znaczy: position = 'OBR' OR (position = 'POM' AND birth_year < 2000),
+-- więc dochodzi Górski (OBR, 2001). Wniosek: łącząc AND z OR, zawsze
+-- stawiaj nawiasy.
+
+-- Zadanie 11d (IN / NOT IN): to samo co 11b, krócej — lista wartości.
+SELECT first_name, last_name, position
+FROM players
+WHERE position IN ('BR', 'OBR');
+-- I odwrotnie: wszyscy oprócz bramkarzy i obrońców (10 zawodników).
+SELECT first_name, last_name, position
+FROM players
+WHERE position NOT IN ('BR', 'OBR');
+
+-- Zadanie 11e (IS NOT NULL, NOT LIKE):
+-- zawodnicy, którzy MAJĄ numer (15 zawodników; odwrotność zadania 9).
+-- Uwaga: „shirt_number <> NULL” nie działa — z NULL porównuje się
+-- tylko przez IS / IS NOT.
+SELECT first_name, last_name, shirt_number
+FROM players
+WHERE shirt_number IS NOT NULL;
+-- nazwiska NIE zaczynające się na „K” (13 zawodników; odwrotność zadania 8).
+SELECT first_name, last_name
+FROM players
+WHERE last_name NOT LIKE 'K%';
+
 -- =====================================================================
 -- Etap 4 — Łączenie tabel
 -- =====================================================================

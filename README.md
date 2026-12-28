@@ -8,8 +8,10 @@ Mała liga piłkarska w SQLite do nauki podstaw SQL. Pełna specyfikacja: [spec.
 |------------------|----------------------------------------------------|
 | `01_schema.sql`  | `CREATE TABLE` — kluby, zawodnicy, mecze, gole     |
 | `02_seed.sql`    | dane startowe (4 kluby, 18 zawodników, 4 mecze, 11 goli) |
-| `03_queries.sql` | rozwiązania zadań 1–25, każde opisane komentarzem  |
+| `03_queries.sql` | rozwiązania zadań 1–25 (+ 11a–11e: `AND`, `OR`, `IN`, `IS NOT NULL`, `NOT LIKE`), każde opisane komentarzem |
 | `04_bonus.sql`   | zadania dodatkowe 26–33: `BETWEEN`, `DISTINCT`, wzorce `LIKE`, `SUM`, `AVG`, `HAVING` |
+| `05_funkcje.sql` | zadania 34–40: funkcje tekstowe, `COALESCE`, `GROUP_CONCAT`, daty, `OFFSET`, `CROSS JOIN` |
+| `06_tabela_ligowa.sql` | zadania 41–46: podzapytania, `EXISTS`, `CASE`, `WITH`, `UNION ALL` i tabela ligowa |
 
 ## Uruchomienie
 
@@ -26,7 +28,8 @@ Nie zastępuj go w PowerShellu przez `Get-Content plik | sqlite3 ...`:
 Windows PowerShell 5.1 przy przekazywaniu tekstu do programu psuje polskie znaki.
 
 Brak programu `sqlite3`? Instalacja: `winget install SQLite.SQLite`
-(potem otwórz nowe okno terminala).
+(potem otwórz nowe okno terminala; w VS Code trzeba zrestartować cały edytor,
+bo jego terminale dziedziczą stary `PATH`).
 
 Albo otwórz `liga.db` w **DB Browser for SQLite** i wykonuj zapytania z `03_queries.sql` po kolei.
 
@@ -36,3 +39,16 @@ poleceniem `PRAGMA foreign_keys = ON;` (pliki robią to same).
 
 Zadania 22–24 zmieniają dane. Żeby wrócić do stanu startowego, usuń `liga.db`
 i odbuduj bazę z plików `01` i `02`. Plik `liga.db` nie jest w repozytorium.
+
+## Zadania dodatkowe (04–06)
+
+Pliki `04_bonus.sql`, `05_funkcje.sql` i `06_tabela_ligowa.sql` wychodzą poza zakres
+specyfikacji. Uruchamiaj je na **świeżej** bazie (z samych `01` i `02`), bo komentarze
+„Oczekiwany wynik” zakładają dane startowe:
+
+```
+sqlite3 liga.db ".read 05_funkcje.sql"
+```
+
+Zadanie 37 (`GROUP_CONCAT ... ORDER BY`) wymaga SQLite 3.44 lub nowszego —
+sprawdzisz wersję poleceniem `sqlite3 --version`.
